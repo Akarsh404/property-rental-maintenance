@@ -7,9 +7,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 1
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Single-repository Next.js App Router (TypeScript + Tailwind CSS) with Route Handlers (`src/app/api/*`) deployed on Vercel Hobby.
+- **Rejected:** Separate React/Vite SPA on Vercel talking to a standalone Express or FastAPI backend on Render.
+- **Why:** A single TypeScript codebase lets Drizzle database queries, server validation, and UI components share exact types with zero API contract drift. Same-origin HTTP-only session cookies also work out of the box without cross-origin CORS or third-party cookie issues, and one deployment target reduces operational overhead within the ~12-hour budget.
 
 ## Decision 2
 
