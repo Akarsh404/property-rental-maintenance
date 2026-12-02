@@ -19,9 +19,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 3
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Custom email + password authentication using `bcryptjs` password hashes and `jose` HS256-signed HTTP-only session cookies, paired with server-side `requireAuth`/`requireRole` helpers.
+- **Rejected:** Third-party auth providers (Clerk, Auth0, Supabase Auth) or Managed Better Auth setup, and client-side `localStorage` tokens.
+- **Why:** Email/password with seeded accounts (`manager@demo.com`, `contractor1@demo.com`, etc.) keeps reviewer testing frictionless with zero external auth setup or email verification flows, while keeping 100% of RBAC enforcement inside our own Postgres user table and server route handlers. HTTP-only `SameSite=Lax` cookies prevent token theft via JavaScript.
 
 ## Decision 4
 

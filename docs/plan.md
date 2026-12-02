@@ -22,6 +22,8 @@
   - Step 1 (Next.js + TypeScript + Tailwind scaffold): est. 0.50h | actual ~0.25h
   - Step 2 (Neon Postgres + Drizzle schema + health check): est. 0.75h | actual ~0.60h
   - Step 3 (Idempotent demo seed script): est. 0.50h | actual ~0.35h
+- **Session 2 progress (2026-12-02):**
+  - Step 4 (Email/password auth + server-side RBAC): est. 1.00h | actual ~0.50h
 
 ## What was cut
 
