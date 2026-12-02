@@ -13,9 +13,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 2
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Neon Postgres with Drizzle ORM (`@neondatabase/serverless` WebSocket `Pool`) and integer cents (`monthly_rent_cents`, `amount_cents`) for all currency values.
+- **Rejected:** SQLite/local file DB (ephemeral on Vercel serverless), `DECIMAL`/`FLOAT` money columns, and HTTP-only single-query Neon driver without interactive transaction support.
+- **Why:** Free-tier Neon Postgres persists cleanly across Vercel serverless deployments and scales to zero when idle. Storing money as positive integer cents prevents floating-point rounding discrepancies in payment matching (`matched` vs. `underpaid` vs. `overpaid`). Using `@neondatabase/serverless` `Pool` keeps serverless cold-start compatibility while still supporting interactive SQL transactions for atomic request + audit-event writes.
 
 ## Decision 3
 

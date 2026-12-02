@@ -20,6 +20,7 @@
 - **Session 1 progress (2026-12-01):**
   - Step 0 (Repo & GitHub setup): est. 0.25h | actual ~0.15h
   - Step 1 (Next.js + TypeScript + Tailwind scaffold): est. 0.50h | actual ~0.25h
+  - Step 2 (Neon Postgres + Drizzle schema + health check): est. 0.75h | actual ~0.60h
 
 ## What was cut
 

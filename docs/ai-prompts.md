@@ -16,3 +16,14 @@ Step-by-step human-in-the-loop build prompts: initialize Git without committing 
 
 ### What you corrected
 Scaffolded Next.js files directly instead of running `create-next-app` so existing starter docs (`README.md`, `SUBMISSION.md`, `docs/`) were preserved untouched; configured ESLint v9 flat config for `eslint-config-next` 16; bypassed a local `~/.npm/_cacache` permission conflict via `npm_config_cache=/tmp/npm-cache` during dev dependency installation.
+
+## Step 2 — Neon Postgres schema, Drizzle setup, and live health check
+
+### Prompt
+Define the 7-table Postgres schema in Drizzle ORM (`users`, `units`, `rent_payments`, `maintenance_requests`, `request_assignments`, `request_events`, `rent_alert_dismissals`) with DB-level constraints, set up Neon via CLI/env vars, push the schema, and verify `/api/health` works end to end against Neon.
+
+### What you got
+`src/db/schema.ts`, `src/db/index.ts` (`@neondatabase/serverless` `Pool`), `drizzle.config.ts`, `drizzle/0000_init.sql`, and `/api/health` returning `{"ok":true,"database":"connected","tableCount":7}` after pushing to Neon.
+
+### What you corrected
+`npm install drizzle-orm` initially pruned `devDependencies` because the committed `package.json` had dropped them, so we restored all Next.js/TypeScript/Tailwind/ESLint dev packages; `neon init` also failed on an expired CLI OAuth token (`invalid_grant`), so we configured `.env.local` directly with the supplied `DATABASE_URL` and updated `drizzle.config.ts` to prefer `DATABASE_URL_UNPOOLED` for migrations per the `neon-postgres` skill.
