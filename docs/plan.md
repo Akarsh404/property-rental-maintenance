@@ -24,6 +24,7 @@
   - Step 3 (Idempotent demo seed script): est. 0.50h | actual ~0.35h
 - **Session 2 progress (2026-12-02):**
   - Step 4 (Email/password auth + server-side RBAC): est. 1.00h | actual ~0.50h
+  - Step 5 (Early Vercel Hobby deployment + live verification, 2026-12-03): est. 0.50h | actual ~0.25h — live at https://property-rental-maintenance.vercel.app
 
 ## What was cut
 
