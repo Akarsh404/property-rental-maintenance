@@ -34,3 +34,10 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 - **Chose:** Server-side status transition endpoint (`POST /api/requests/[id]/transition`) running inside a SQL transaction alongside a strictly append-only `request_events` table (zero update/delete routes or UI actions).
 - **Rejected:** Allowing arbitrary `status` edits inside `PATCH /api/requests/[id]`, or keeping only a mutable `notes` text field / `updated_at` timestamp without an event log.
 - **Why:** Isolating transitions behind `validateStatusTransition()` inside a transaction guarantees a request cannot enter `scheduled` without an assigned contractor or jump from `resolved` back to `reported`. Making `request_events` append-only at both the API and UI layers guarantees no one—including managers—can alter historical audit records.
+
+## Decision 6
+
+- **Chose:** Built a shared `/` Overview landing screen (`src/app/(protected)/page.tsx`) with an `Overview` tab in the top navigation bar (commit `d45ee19`).
+- **Rejected:** Role-specific redirects directly from `/` to `/dashboard` or `/requests` on initial login.
+- **Why:** Having a shared `/` welcome screen let us verify both roles and protected layout auth early before `/dashboard` and `/requests` were built.
+- **Later reversed:** Once both role workspaces were complete in Step 11 (commit `d818fbd`), we replaced the shared `/` Overview page with immediate server-side role redirects (`/` -> `/dashboard` for managers, `/` -> `/requests` for contractors) and removed the extra `Overview` nav link so every user lands directly on their primary operational view.

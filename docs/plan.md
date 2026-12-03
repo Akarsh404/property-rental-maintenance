@@ -34,6 +34,8 @@
   - Step 10 (Bulk monthly rent recording & CSV rent roll export): est. 1.25h | actual ~0.50h
   - Step 11 (Portfolio dashboard KPIs, breakdowns & 8-week Recharts chart): est. 1.25h | actual ~0.45h
   - Step 12 (Overdue rent alerts, nav badge & monthly dismissal): est. 1.00h | actual ~0.40h
+  - Step 13 (Final live QA, docs audit & `SUBMISSION.md`): est. 0.75h | actual ~0.45h
+- **Total active time:** ~5.60h across 4 sessions (within the ~12h budget)
 
 ## What was cut
 

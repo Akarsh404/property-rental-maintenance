@@ -4,7 +4,7 @@
 
 - **Browser Client (React Client Components):** Renders interactive forms, filters, dashboards, and charts; submits mutations via `fetch` to same-origin `/api/*` Route Handlers carrying the HTTP-only session cookie automatically.
 - **Next.js App Router Server (Server Components + Route Handlers):** Server Components check the session cookie (`getSession()`) and query data for initial page renders; `/api/*` Route Handlers enforce authentication (`401`), role authorization (`403`), and business rules before running Drizzle queries/transactions.
-- **Shared Domain Logic (`src/lib/`):** Pure TypeScript modules for auth/RBAC (`auth.ts`) and upcoming domain rules (rent overdue math, maintenance lifecycle transitions, audit logging).
+- **Shared Domain Logic (`src/lib/`):** TypeScript modules encapsulating auth/RBAC (`auth.ts`), rent grace-period & alert calculations (`rent.ts`), maintenance lifecycle rules (`lifecycle.ts`), audit/search queries (`audit.ts`), and dashboard aggregations (`dashboard.ts`).
 - **Neon Postgres (`src/db/`):** Stores all 7 relational tables accessed via Drizzle ORM over `@neondatabase/serverless` WebSocket `Pool`.
 
 ## Where each piece runs

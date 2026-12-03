@@ -1,29 +1,35 @@
 # AI prompts
 
-The prompts you actually used, in the order you used them, grouped by what you were trying to achieve. For each significant one: what you asked, what you got back, and what you had to correct.
+Prompts used to build the app, grouped chronologically by task, along with real bugs/mismatches hit along the way and how they were fixed.
 
-Include at least one prompt that produced something wrong, and what you did about it.
-
-If you did not use AI at all, say so here, and describe your process instead.
-
-## Step 0 & Step 1 — Repo baseline and Next.js App Router scaffold
+## 1. Neon Postgres schema & idempotent demo seed
 
 ### Prompt
-Step-by-step human-in-the-loop build prompts: initialize Git without committing secrets or `.DS_Store`, connect the public GitHub repository, and scaffold a TypeScript + Tailwind Next.js App Router app without overwriting `README.md`, `SUBMISSION.md`, or `docs/`.
+Set up Drizzle ORM with Neon Postgres (`@neondatabase/serverless`) for our 7 tables: `users`, `units`, `rent_payments`, `maintenance_requests`, `request_assignments`, `request_events`, and `rent_alert_dismissals`. Enforce positive integer cents and `YYYY-MM` formatting in Postgres, then write an idempotent `db:seed` script with 1 manager (`manager@demo.com`), 3 contractors, 10 units (paid, underpaid, overdue, and 2 archived), and maintenance requests whose resolved dates span the last 8 weeks.
 
-### What you got
-`.gitignore`, baseline commit (`f04f0e9`), `package.json` (`next` 16.4.6, `react` 19.3.1, `tailwindcss` 4.3.5), `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `.env.example`, and starter `src/app/` files verified with `next build`, `tsc --noEmit`, `eslint`, and local `next dev`.
+### What went wrong & how we fixed it
+Running `npm install drizzle-orm` pruned our Next.js/TypeScript/Tailwind/ESLint `devDependencies` because the prior commit of `package.json` had dropped them, and `drizzle.config.ts` initially read only `DATABASE_URL` instead of preferring `DATABASE_URL_UNPOOLED` for schema migrations as recommended by the `neon-postgres` skill. We restored all `devDependencies` in `package.json`, updated `drizzle.config.ts` to prefer `DATABASE_URL_UNPOOLED`, pushed the schema to Neon, and verified running `npm run db:seed` twice produces identical row counts across all 7 tables.
 
-### What you corrected
-Scaffolded Next.js files directly instead of running `create-next-app` so existing starter docs (`README.md`, `SUBMISSION.md`, `docs/`) were preserved untouched; configured ESLint v9 flat config for `eslint-config-next` 16; bypassed a local `~/.npm/_cacache` permission conflict via `npm_config_cache=/tmp/npm-cache` during dev dependency installation.
-
-## Step 2 — Neon Postgres schema, Drizzle setup, and live health check
+## 2. Custom cookie auth & server-side manager/contractor RBAC
 
 ### Prompt
-Define the 7-table Postgres schema in Drizzle ORM (`users`, `units`, `rent_payments`, `maintenance_requests`, `request_assignments`, `request_events`, `rent_alert_dismissals`) with DB-level constraints, set up Neon via CLI/env vars, push the schema, and verify `/api/health` works end to end against Neon.
+Implement email/password login (`bcryptjs`) with HS256 signed HTTP-only cookies (`jose`), `/login`, a protected layout shell, and `requireAuth()` / `requireRole("manager")` guards so contractors can only view/update requests assigned to them and receive `403` on units, rent, alerts, dashboard, and contractor assignment endpoints.
 
-### What you got
-`src/db/schema.ts`, `src/db/index.ts` (`@neondatabase/serverless` `Pool`), `drizzle.config.ts`, `drizzle/0000_init.sql`, and `/api/health` returning `{"ok":true,"database":"connected","tableCount":7}` after pushing to Neon.
+### What went wrong & how we fixed it
+Two bugs surfaced during build and live verification: moving `src/app/page.tsx` into `src/app/(protected)/page.tsx` left stale paths in `.next/types/validator.ts` that broke `npx tsc --noEmit`, and setting `secure: process.env.NODE_ENV === "production"` on the session cookie prevented `npm run start` over local `http://localhost:3000` from storing cookies in `curl`. We fixed both by regenerating route types (`npx next typegen`) before typechecking and deriving the cookie `secure` flag from `x-forwarded-proto` / `request.url` (`isHttpsRequest`) so both Vercel HTTPS and local HTTP work cleanly.
 
-### What you corrected
-`npm install drizzle-orm` initially pruned `devDependencies` because the committed `package.json` had dropped them, so we restored all Next.js/TypeScript/Tailwind/ESLint dev packages; `neon init` also failed on an expired CLI OAuth token (`invalid_grant`), so we configured `.env.local` directly with the supplied `DATABASE_URL` and updated `drizzle.config.ts` to prefer `DATABASE_URL_UNPOOLED` for migrations per the `neon-postgres` skill.
+## 3. Maintenance request lifecycle, M:N assignments & append-only timeline
+
+### Prompt
+Build maintenance request creation (`POST`), detail view (`/requests/[id]`), description/priority editing, manager-only M:N contractor assignments (`request_assignments`), server-enforced lifecycle transitions (`reported -> triaged -> scheduled -> resolved`, reopen to `triaged`, reject `scheduled` if 0 contractors are assigned), and an immutable `request_events` timeline with zero edit or delete paths.
+
+### What we tightened
+To prevent clients from bypassing lifecycle validation or manager-only assignment controls through the generic edit route, `PATCH /api/requests/[id]` explicitly rejects payloads containing `contractorIds` or `status` with `400`, forcing transitions through a `db.transaction` in `POST /api/requests/[id]/transition` that logs `status_changed` atomically.
+
+## 4. Server-side search/pagination, bulk rent CSV, dashboard & overdue alerts
+
+### Prompt
+Add SQL `ILIKE` search, unit/status/priority/contractor filters, sorting, and `LIMIT/OFFSET` pagination on `/api/requests`; bulk monthly rent classification (`matched`/`underpaid`/`overpaid`/`unmatched`) and CSV rent roll export; the manager dashboard with a Recharts 8-week resolved chart; and overdue rent alerts with a nav badge and per-month dismissals that reappear in later unpaid months.
+
+### What we adjusted
+In Step 11, we replaced the Step 4 shared `/` Overview landing screen with role-based redirects (`/` -> `/dashboard` for managers, `/requests` for contractors) so users land straight on their main workspace. In `ResolvedChart.tsx`, we used `useSyncExternalStore` to defer Recharts rendering until client mount, avoiding both React 19 ESLint hook warnings and SSR container-size warnings.
