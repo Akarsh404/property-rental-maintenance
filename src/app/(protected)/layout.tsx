@@ -30,21 +30,18 @@ export default async function ProtectedLayout({
             </Link>
 
             <nav className="flex items-center gap-4 text-sm font-medium text-slate-600">
-              <Link href="/" className="hover:text-slate-900">
-                Overview
-              </Link>
               {isManager ? (
                 <>
+                  <Link href="/dashboard" className="hover:text-slate-900">
+                    Dashboard
+                  </Link>
                   <Link href="/units" className="hover:text-slate-900">
                     Units
                   </Link>
                   <Link href="/requests" className="hover:text-slate-900">
                     Requests
                   </Link>
-                  <span className="text-slate-400" title="Coming in upcoming steps">
-                    Dashboard
-                  </span>
-                  <span className="text-slate-400" title="Coming in upcoming steps">
+                  <span className="text-slate-400" title="Coming in Step 12">
                     Alerts
                   </span>
                 </>
