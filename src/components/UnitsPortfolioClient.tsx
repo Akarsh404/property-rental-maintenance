@@ -156,16 +156,30 @@ export function UnitsPortfolioClient({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setShowCreate((prev) => !prev);
-            setFormError(null);
-          }}
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
-        >
-          {showCreate ? "Cancel" : "+ New Unit"}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href={`/api/rent/export?billingMonth=${encodeURIComponent(billingMonth)}`}
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Export CSV
+          </a>
+          <Link
+            href="/units/bulk"
+            className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
+          >
+            Bulk Record Rent
+          </Link>
+          <button
+            type="button"
+            onClick={() => {
+              setShowCreate((prev) => !prev);
+              setFormError(null);
+            }}
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-slate-800"
+          >
+            {showCreate ? "Cancel" : "+ New Unit"}
+          </button>
+        </div>
       </div>
 
       {showCreate && (

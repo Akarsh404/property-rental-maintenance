@@ -30,6 +30,8 @@
   - Step 7 (Maintenance requests, lifecycle state machine & immutable timeline): est. 2.00h | actual ~0.85h
   - Step 8 (M:N contractor assignments & unified cross-unit requests list): est. 1.00h | actual ~0.50h
   - Step 9 (Server-side search, filters, sorting & pagination): est. 1.25h | actual ~0.55h
+- **Session 4 progress (2026-12-03):**
+  - Step 10 (Bulk monthly rent recording & CSV rent roll export): est. 1.25h | actual ~0.50h
 
 ## What was cut
 
