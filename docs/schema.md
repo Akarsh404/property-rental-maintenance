@@ -31,6 +31,17 @@
 - `units.tenant_name` lives directly on `units` instead of a separate `tenants` / `leases` table because the system tracks current tenant per unit without multi-tenant lease history.
 - `maintenance_requests.status` and `updated_at` store current request state alongside the append-only `request_events` log so list, filter, and dashboard queries don't have to replay event rows on every read.
 
-## What breaks first at 100x the data
+## Indexes
 
-- *(Preliminary — to be expanded after implementing server-side search, sorting, and pagination in Step 9.)*
+- `units`: `archived_at` (`units_archived_at_idx`) and unique `unit_number`.
+- `rent_payments`: `(unit_id, billing_month)` and `(billing_month)` for monthly rollups, bulk import lookups, and overdue alerts.
+- `maintenance_requests`: separate B-tree indexes on `unit_id`, `status`, `priority`, and `created_at` to support filtered & sorted `/api/requests` queries.
+- `request_assignments`: composite PK `(request_id, contractor_id)` plus `contractor_id` index for fast "my assigned requests" queries.
+- `request_events`: `(request_id, created_at)` for timeline loading and `(event_type, created_at)` for 8-week resolution queries.
+- `rent_alert_dismissals`: unique index on `(unit_id, billing_month)`.
+
+## What would break first at 100x the data
+
+1. **Leading-wildcard `ILIKE '%term%'` search on `maintenance_requests.description`:** Standard B-tree indexes cannot speed up `%term%` substring searches, so at 100x request volume Postgres falls back to a sequential table scan on every search. Fix: add a `pg_trgm` GIN trigram index (`gin_trgm_ops`) or a maintained `tsvector` full-text search index.
+2. **`OFFSET` pagination + exact `COUNT(*)` on deep pages:** Deep `OFFSET` scans and discards all earlier matching rows, and running a separate `COUNT(*)` across tens of thousands of rows doubles read cost per filter change. Fix: switch to keyset/cursor pagination (`(created_at, id) < (...)`) and cache or estimate total counts.
+3. **`request_events` growth and live dashboard/rent aggregates:** `request_events` grows at ~5–10x the rate of `maintenance_requests`, and live `SUM(amount_cents)` / weekly resolution queries scan growing history tables on each dashboard load. Fix: add partial indexes (e.g. `WHERE status <> 'resolved'` for open requests and `WHERE event_type = 'status_changed' AND new_value = 'resolved'` for resolution trends) and pre-aggregate monthly rent summaries if volume grows further.

@@ -1,44 +1,83 @@
-import { asc, isNull } from "drizzle-orm";
+import { asc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { RequestsListClient } from "@/components/RequestsListClient";
 import { db } from "@/db";
 import { units } from "@/db/schema";
-import { listRequestsForViewer } from "@/lib/audit";
+import {
+  listContractors,
+  listRequestsForViewer,
+  parseRequestListQuery,
+} from "@/lib/audit";
 import { getSession } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
-export default async function RequestsPage() {
+export default async function RequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await getSession();
   if (!user) {
     redirect("/login");
   }
 
-  const [requests, unitOptions] = await Promise.all([
-    listRequestsForViewer(user),
+  const resolvedParams = await searchParams;
+  const parsed = parseRequestListQuery(resolvedParams);
+  const initialQuery = parsed.ok
+    ? parsed.query
+    : {
+        search: "",
+        unitId: null,
+        status: null,
+        contractorId: null,
+        priority: null,
+        sortBy: "created_at" as const,
+        sortDir: "desc" as const,
+        page: 1,
+        pageSize: 10,
+      };
+
+  const [listData, allUnits, contractors] = await Promise.all([
+    listRequestsForViewer(user, initialQuery),
     db
       .select({
         id: units.id,
         unitNumber: units.unitNumber,
         address: units.address,
+        archivedAt: units.archivedAt,
       })
       .from(units)
-      .where(isNull(units.archivedAt))
       .orderBy(asc(units.unitNumber)),
+    user.role === "manager" ? listContractors() : Promise.resolve([]),
   ]);
 
-  const serializedRequests = requests.map((r) => ({
+  const serializedRequests = listData.requests.map((r) => ({
     ...r,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
   }));
 
+  const unitOptions = allUnits.map((u) => ({
+    id: u.id,
+    unitNumber: u.unitNumber,
+    address: u.address,
+    archived: u.archivedAt !== null,
+  }));
+
   return (
     <RequestsListClient
-      initialRequests={serializedRequests}
+      initialData={{
+        requests: serializedRequests,
+        totalCount: listData.totalCount,
+        page: listData.page,
+        pageSize: listData.pageSize,
+        totalPages: listData.totalPages,
+      }}
+      initialQuery={initialQuery}
       unitOptions={unitOptions}
+      contractorOptions={contractors}
       viewerRole={user.role}
     />
   );
 }
-

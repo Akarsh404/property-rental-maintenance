@@ -1,18 +1,27 @@
 import { eq } from "drizzle-orm";
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { maintenanceRequests, units } from "@/db/schema";
-import { appendRequestEvent, listRequestsForViewer } from "@/lib/audit";
+import {
+  appendRequestEvent,
+  listRequestsForViewer,
+  parseRequestListQuery,
+} from "@/lib/audit";
 import { requireAuth } from "@/lib/auth";
 import { isValidRequestPriority } from "@/lib/lifecycle";
 import { parsePositiveIntId } from "@/lib/rent";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const auth = await requireAuth();
   if ("error" in auth) return auth.error;
 
-  const requests = await listRequestsForViewer(auth.user);
-  return NextResponse.json({ requests }, { status: 200 });
+  const parsed = parseRequestListQuery(request.nextUrl.searchParams);
+  if (!parsed.ok) {
+    return NextResponse.json({ error: parsed.error }, { status: 400 });
+  }
+
+  const data = await listRequestsForViewer(auth.user, parsed.query);
+  return NextResponse.json(data, { status: 200 });
 }
 
 export async function POST(request: Request) {
