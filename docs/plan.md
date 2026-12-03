@@ -33,6 +33,7 @@
 - **Session 4 progress (2026-12-03):**
   - Step 10 (Bulk monthly rent recording & CSV rent roll export): est. 1.25h | actual ~0.50h
   - Step 11 (Portfolio dashboard KPIs, breakdowns & 8-week Recharts chart): est. 1.25h | actual ~0.45h
+  - Step 12 (Overdue rent alerts, nav badge & monthly dismissal): est. 1.00h | actual ~0.40h
 
 ## What was cut
 

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/LogoutButton";
 import { getSession } from "@/lib/auth";
+import { getOverdueAlertCount } from "@/lib/rent";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export default async function ProtectedLayout({
   }
 
   const isManager = user.role === "manager";
+  const alertCount = isManager ? await getOverdueAlertCount() : 0;
 
   return (
     <div className="min-h-screen bg-slate-50">
@@ -41,9 +43,21 @@ export default async function ProtectedLayout({
                   <Link href="/requests" className="hover:text-slate-900">
                     Requests
                   </Link>
-                  <span className="text-slate-400" title="Coming in Step 12">
-                    Alerts
-                  </span>
+                  <Link
+                    href="/alerts"
+                    className="inline-flex items-center gap-1.5 hover:text-slate-900"
+                  >
+                    <span>Alerts</span>
+                    <span
+                      className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                        alertCount > 0
+                          ? "bg-red-600 text-white"
+                          : "bg-slate-100 text-slate-600"
+                      }`}
+                    >
+                      {alertCount}
+                    </span>
+                  </Link>
                 </>
               ) : (
                 <Link href="/requests" className="hover:text-slate-900">

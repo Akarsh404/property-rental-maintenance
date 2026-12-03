@@ -1,7 +1,8 @@
-import { desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   maintenanceRequests,
+  rentAlertDismissals,
   rentPayments,
   units,
   users,
@@ -306,4 +307,97 @@ export function parsePositiveIntId(raw: string): number | null {
   if (!/^\d+$/.test(raw)) return null;
   const parsed = Number(raw);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+}
+
+export interface OverdueRentAlertItem {
+  unitId: number;
+  unitNumber: string;
+  address: string;
+  tenantName: string;
+  monthlyRentCents: number;
+  paidCents: number;
+  balanceCents: number;
+  label: string;
+}
+
+export interface DismissedRentAlertItem extends OverdueRentAlertItem {
+  dismissedAt: Date;
+  dismissedByName: string;
+}
+
+export async function getOverdueRentAlerts(referenceDate = new Date()) {
+  const billingMonth = getCurrentBillingMonth(referenceDate);
+  const pastGrace = isPastGracePeriod(billingMonth, referenceDate);
+
+  const [unitsData, dismissalRows] = await Promise.all([
+    listUnitsWithRentStatus({
+      view: "active",
+      billingMonth,
+      referenceDate,
+    }),
+    db
+      .select({
+        unitId: rentAlertDismissals.unitId,
+        dismissedAt: rentAlertDismissals.dismissedAt,
+        dismissedByName: users.name,
+      })
+      .from(rentAlertDismissals)
+      .innerJoin(users, eq(rentAlertDismissals.dismissedBy, users.id))
+      .where(
+        and(
+          eq(rentAlertDismissals.billingMonth, billingMonth)
+        )
+      ),
+  ]);
+
+  const dismissedMap = new Map(
+    dismissalRows.map((d) => [
+      d.unitId,
+      { dismissedAt: d.dismissedAt, dismissedByName: d.dismissedByName },
+    ])
+  );
+
+  const overdueUnits = unitsData.units.filter((u) => u.rentSummary.isOverdue);
+
+  const alerts: OverdueRentAlertItem[] = [];
+  const dismissedAlerts: DismissedRentAlertItem[] = [];
+
+  for (const unit of overdueUnits) {
+    const base: OverdueRentAlertItem = {
+      unitId: unit.id,
+      unitNumber: unit.unitNumber,
+      address: unit.address,
+      tenantName: unit.tenantName,
+      monthlyRentCents: unit.monthlyRentCents,
+      paidCents: unit.rentSummary.paidCents,
+      balanceCents: unit.rentSummary.balanceCents,
+      label: unit.rentSummary.label,
+    };
+    const dismissal = dismissedMap.get(unit.id);
+    if (dismissal) {
+      dismissedAlerts.push({
+        ...base,
+        dismissedAt: dismissal.dismissedAt,
+        dismissedByName: dismissal.dismissedByName,
+      });
+    } else {
+      alerts.push(base);
+    }
+  }
+
+  return {
+    billingMonth,
+    gracePeriodDays: RENT_GRACE_PERIOD_DAYS,
+    isPastGracePeriod: pastGrace,
+    count: alerts.length,
+    alerts,
+    dismissedAlerts,
+  };
+}
+
+export async function getOverdueAlertCount(
+  referenceDate = new Date()
+): Promise<number> {
+  const result = await getOverdueRentAlerts(referenceDate);
+  return result.count;
 }
