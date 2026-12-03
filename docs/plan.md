@@ -25,6 +25,8 @@
 - **Session 2 progress (2026-12-02):**
   - Step 4 (Email/password auth + server-side RBAC): est. 1.00h | actual ~0.50h
   - Step 5 (Early Vercel Hobby deployment + live verification, 2026-12-03): est. 0.50h | actual ~0.25h — live at https://property-rental-maintenance.vercel.app
+- **Session 3 progress (2026-12-03):**
+  - Step 6 (Units CRUD, rent payments & soft archiving): est. 1.50h | actual ~0.75h
 
 ## What was cut
 

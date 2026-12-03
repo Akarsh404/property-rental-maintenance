@@ -25,9 +25,9 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 4
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Soft-archiving units with a nullable `archived_at` timestamp (`ON DELETE restrict` on child tables) and a server-defined 3-day rent grace period (`RENT_GRACE_PERIOD_DAYS = 3`: due on the 1st, overdue starting day 4).
+- **Rejected:** Hard-deleting units or moving archived records into separate archive tables, and a hardcoded `is_overdue` boolean column on `units`.
+- **Why:** `archived_at` preserves referential integrity with historical `rent_payments` and `maintenance_requests` while making restore trivial and excluding archived units from active queries with a single `archived_at IS NULL` filter. Computing overdue status dynamically from `rent_payments` sums and the current date avoids stale nightly cron state—once a payment lands or a new month begins, overdue status updates immediately.
 
 ## Decision 5
 

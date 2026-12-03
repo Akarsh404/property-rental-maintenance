@@ -35,9 +35,9 @@ export default async function ProtectedLayout({
               </Link>
               {isManager ? (
                 <>
-                  <span className="text-slate-400" title="Coming in upcoming steps">
+                  <Link href="/units" className="hover:text-slate-900">
                     Units
-                  </span>
+                  </Link>
                   <span className="text-slate-400" title="Coming in upcoming steps">
                     Requests
                   </span>
