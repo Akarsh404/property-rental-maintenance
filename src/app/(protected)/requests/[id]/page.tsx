@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { RequestDetailClient } from "@/components/RequestDetailClient";
-import { getAuthorizedRequestDetail } from "@/lib/audit";
+import { getAuthorizedRequestDetail, listContractors } from "@/lib/audit";
 import { getSession } from "@/lib/auth";
 import { parsePositiveIntId } from "@/lib/rent";
 
@@ -57,8 +57,15 @@ export default async function RequestDetailPage({
     })),
   };
 
+  const availableContractors =
+    user.role === "manager" ? await listContractors() : [];
+
   return (
-    <RequestDetailClient initialData={serialized} viewerRole={user.role} />
+    <RequestDetailClient
+      initialData={serialized}
+      viewerRole={user.role}
+      availableContractors={availableContractors}
+    />
   );
 }
 

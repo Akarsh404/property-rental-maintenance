@@ -84,12 +84,20 @@ function describeEvent(event: SerializedRequestDetail["events"][number]): string
   }
 }
 
+export interface ContractorOption {
+  id: number;
+  name: string;
+  email: string;
+}
+
 export function RequestDetailClient({
   initialData,
   viewerRole,
+  availableContractors = [],
 }: {
   initialData: SerializedRequestDetail;
   viewerRole: UserRole;
+  availableContractors?: ContractorOption[];
 }) {
   const router = useRouter();
   const [data, setData] = useState<SerializedRequestDetail>(initialData);
@@ -111,6 +119,11 @@ export function RequestDetailClient({
   const [noteText, setNoteText] = useState("");
   const [addingNote, setAddingNote] = useState(false);
   const [noteError, setNoteError] = useState<string | null>(null);
+
+  const [selectedContractorId, setSelectedContractorId] = useState<string>("");
+  const [assigning, setAssigning] = useState(false);
+  const [unassigningId, setUnassigningId] = useState<number | null>(null);
+  const [assignmentError, setAssignmentError] = useState<string | null>(null);
 
   async function refreshRequest() {
     const res = await fetch(`/api/requests/${data.request.id}`, {
@@ -201,19 +214,81 @@ export function RequestDetailClient({
     }
   }
 
+  async function handleAssignContractor(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!selectedContractorId) return;
+    setAssigning(true);
+    setAssignmentError(null);
+    try {
+      const res = await fetch(
+        `/api/requests/${data.request.id}/assignments`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contractorId: Number(selectedContractorId) }),
+        }
+      );
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setAssignmentError(payload?.error ?? "Failed to assign contractor.");
+        return;
+      }
+      setSelectedContractorId("");
+      setTransitionError(null);
+      await refreshRequest();
+    } catch {
+      setAssignmentError("Network error while assigning contractor.");
+    } finally {
+      setAssigning(false);
+    }
+  }
+
+  async function handleUnassignContractor(contractorId: number) {
+    setUnassigningId(contractorId);
+    setAssignmentError(null);
+    try {
+      const res = await fetch(
+        `/api/requests/${data.request.id}/assignments`,
+        {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contractorId }),
+        }
+      );
+      const payload = await res.json().catch(() => null);
+      if (!res.ok) {
+        setAssignmentError(payload?.error ?? "Failed to unassign contractor.");
+        return;
+      }
+      await refreshRequest();
+    } catch {
+      setAssignmentError("Network error while unassigning contractor.");
+    } finally {
+      setUnassigningId(null);
+    }
+  }
+
   const nextAction = NEXT_TRANSITION[data.request.status];
+  const assignedIds = new Set(data.assignedContractors.map((c) => c.id));
+  const unassignedContractors = availableContractors.filter(
+    (c) => !assignedIds.has(c.id)
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <div className="flex items-center gap-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="flex flex-wrap items-center gap-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
+            <Link href="/requests" className="text-indigo-600 hover:underline">
+              &larr; {viewerRole === "manager" ? "All Requests" : "My Requests"}
+            </Link>
+            <span>·</span>
             {viewerRole === "manager" ? (
               <Link
                 href={`/units/${data.request.unitId}`}
                 className="text-indigo-600 hover:underline"
               >
-                &larr; Unit {data.request.unitNumber}
+                Unit {data.request.unitNumber}
               </Link>
             ) : (
               <span>Unit {data.request.unitNumber}</span>
@@ -445,6 +520,12 @@ export function RequestDetailClient({
               Only property managers can assign or unassign contractors.
             </p>
 
+            {assignmentError && (
+              <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-700">
+                {assignmentError}
+              </p>
+            )}
+
             {data.assignedContractors.length === 0 ? (
               <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 No contractors assigned yet. At least one contractor is required
@@ -455,15 +536,68 @@ export function RequestDetailClient({
                 {data.assignedContractors.map((contractor) => (
                   <li
                     key={contractor.id}
-                    className="rounded-lg border border-slate-200 px-3 py-2"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 px-3 py-2"
                   >
-                    <p className="text-sm font-medium text-slate-900">
-                      {contractor.name}
-                    </p>
-                    <p className="text-xs text-slate-500">{contractor.email}</p>
+                    <div>
+                      <p className="text-sm font-medium text-slate-900">
+                        {contractor.name}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {contractor.email}
+                      </p>
+                    </div>
+                    {viewerRole === "manager" && (
+                      <button
+                        type="button"
+                        disabled={unassigningId === contractor.id}
+                        onClick={() => handleUnassignContractor(contractor.id)}
+                        className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                      >
+                        {unassigningId === contractor.id ? "..." : "Remove"}
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
+            )}
+
+            {viewerRole === "manager" && (
+              <form
+                onSubmit={handleAssignContractor}
+                className="mt-4 border-t border-slate-200 pt-4"
+              >
+                <label className="block text-xs font-medium uppercase text-slate-600">
+                  Assign Contractor
+                </label>
+                {unassignedContractors.length === 0 ? (
+                  <p className="mt-1.5 text-xs text-slate-500">
+                    All contractors are already assigned to this request.
+                  </p>
+                ) : (
+                  <div className="mt-1.5 flex gap-2">
+                    <select
+                      value={selectedContractorId}
+                      onChange={(e) => setSelectedContractorId(e.target.value)}
+                      required
+                      className="block flex-1 rounded-lg border border-slate-300 px-2.5 py-2 text-sm text-slate-900"
+                    >
+                      <option value="">Select contractor...</option>
+                      {unassignedContractors.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="submit"
+                      disabled={assigning || !selectedContractorId}
+                      className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
+                    >
+                      {assigning ? "..." : "Assign"}
+                    </button>
+                  </div>
+                )}
+              </form>
             )}
           </div>
         </div>

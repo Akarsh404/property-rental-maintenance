@@ -38,9 +38,9 @@ export default async function ProtectedLayout({
                   <Link href="/units" className="hover:text-slate-900">
                     Units
                   </Link>
-                  <span className="text-slate-400" title="Coming in upcoming steps">
+                  <Link href="/requests" className="hover:text-slate-900">
                     Requests
-                  </span>
+                  </Link>
                   <span className="text-slate-400" title="Coming in upcoming steps">
                     Dashboard
                   </span>
@@ -49,9 +49,9 @@ export default async function ProtectedLayout({
                   </span>
                 </>
               ) : (
-                <span className="text-slate-400" title="Coming in upcoming steps">
+                <Link href="/requests" className="hover:text-slate-900">
                   My Requests
-                </span>
+                </Link>
               )}
             </nav>
           </div>

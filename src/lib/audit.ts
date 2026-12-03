@@ -1,4 +1,4 @@
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import {
   maintenanceRequests,
@@ -130,4 +130,78 @@ export async function getAuthorizedRequestDetail(
     assignedContractors,
     events,
   };
+}
+
+export async function listContractors() {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      email: users.email,
+    })
+    .from(users)
+    .where(eq(users.role, "contractor"))
+    .orderBy(asc(users.name));
+}
+
+export async function listRequestsForViewer(user: SessionUser) {
+  const assignedFilter =
+    user.role === "contractor"
+      ? inArray(
+          maintenanceRequests.id,
+          db
+            .select({ requestId: requestAssignments.requestId })
+            .from(requestAssignments)
+            .where(eq(requestAssignments.contractorId, user.id))
+        )
+      : undefined;
+
+  const rows = await db
+    .select({
+      id: maintenanceRequests.id,
+      unitId: maintenanceRequests.unitId,
+      unitNumber: units.unitNumber,
+      unitAddress: units.address,
+      description: maintenanceRequests.description,
+      priority: maintenanceRequests.priority,
+      status: maintenanceRequests.status,
+      createdAt: maintenanceRequests.createdAt,
+      updatedAt: maintenanceRequests.updatedAt,
+    })
+    .from(maintenanceRequests)
+    .innerJoin(units, eq(maintenanceRequests.unitId, units.id))
+    .where(assignedFilter)
+    .orderBy(desc(maintenanceRequests.createdAt), desc(maintenanceRequests.id));
+
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const requestIds = rows.map((r) => r.id);
+  const assignments = await db
+    .select({
+      requestId: requestAssignments.requestId,
+      id: users.id,
+      name: users.name,
+      email: users.email,
+    })
+    .from(requestAssignments)
+    .innerJoin(users, eq(requestAssignments.contractorId, users.id))
+    .where(inArray(requestAssignments.requestId, requestIds))
+    .orderBy(asc(users.name));
+
+  const byRequest = new Map<
+    number,
+    Array<{ id: number; name: string; email: string }>
+  >();
+  for (const a of assignments) {
+    const list = byRequest.get(a.requestId) ?? [];
+    list.push({ id: a.id, name: a.name, email: a.email });
+    byRequest.set(a.requestId, list);
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    assignedContractors: byRequest.get(r.id) ?? [],
+  }));
 }
