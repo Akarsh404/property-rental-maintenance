@@ -15,7 +15,13 @@
 
 ## Representative end-to-end request path
 
-- *(To be documented in detail after building the maintenance lifecycle & audit transaction flow in Step 7.)*
+Action: **Transitioning a maintenance request to `scheduled` (`POST /api/requests/[id]/transition`)**
+1. **Browser (`RequestDetailClient`):** User clicks **Move to Scheduled**; browser sends `POST /api/requests/4/transition` with JSON `{ status: "scheduled", note }` and the HTTP-only `prm_session` cookie.
+2. **Route Handler + Auth (`src/app/api/requests/[id]/transition/route.ts`, `src/lib/auth.ts`):** Calls `requireAuth()`, verifies the HS256 JWT with `SESSION_SECRET`, and reloads the user's current `role` from Postgres (`401` if unauthenticated).
+3. **Transaction & Authorization (`db.transaction` -> Neon Postgres):** Loads the `maintenance_requests` row (`404` if missing) and all rows in `request_assignments` for that `request_id`. If the caller is a `contractor` and not in `request_assignments`, returns `403`.
+4. **Domain Validation (`src/lib/lifecycle.ts`):** Calls `validateStatusTransition()` confirming `currentStatus -> nextStatus` is allowed and `assignedContractorCount >= 1` for `scheduled` (`400` with explanatory message if rejected).
+5. **Atomic Write (`src/lib/audit.ts`):** Updates `maintenance_requests.status` and `updated_at`, and inserts a `status_changed` row (`old_value`, `new_value`, `actor_id`, `note`) into append-only `request_events` within the same transaction.
+6. **UI Sync:** Route returns `200 { request }`, and `RequestDetailClient` re-fetches `/api/requests/4` and calls `router.refresh()` so the updated status badge and immutable timeline entry appear immediately.
 
 ## What we decided not to build
 

@@ -31,6 +31,6 @@ below, not necessarily the last one; add a **Later reversed:** line to whichever
 
 ## Decision 5
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Chose:** Server-side status transition endpoint (`POST /api/requests/[id]/transition`) running inside a SQL transaction alongside a strictly append-only `request_events` table (zero update/delete routes or UI actions).
+- **Rejected:** Allowing arbitrary `status` edits inside `PATCH /api/requests/[id]`, or keeping only a mutable `notes` text field / `updated_at` timestamp without an event log.
+- **Why:** Isolating transitions behind `validateStatusTransition()` inside a transaction guarantees a request cannot enter `scheduled` without an assigned contractor or jump from `resolved` back to `reported`. Making `request_events` append-only at both the API and UI layers guarantees no one—including managers—can alter historical audit records.

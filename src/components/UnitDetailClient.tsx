@@ -86,6 +86,14 @@ export function UnitDetailClient({
   const [archiving, setArchiving] = useState(false);
   const [archiveError, setArchiveError] = useState<string | null>(null);
 
+  const [showNewRequest, setShowNewRequest] = useState(false);
+  const [reqDescription, setReqDescription] = useState("");
+  const [reqPriority, setReqPriority] = useState<
+    "low" | "medium" | "high" | "urgent"
+  >("medium");
+  const [creatingReq, setCreatingReq] = useState(false);
+  const [reqError, setReqError] = useState<string | null>(null);
+
   async function refreshDetail() {
     const res = await fetch(`/api/units/${detail.unit.id}`, {
       cache: "no-store",
@@ -473,11 +481,105 @@ export function UnitDetailClient({
       </div>
 
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-5 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
           <h2 className="text-base font-semibold text-slate-900">
             Maintenance Requests ({detail.maintenanceRequests.length})
           </h2>
+          <button
+            type="button"
+            onClick={() => {
+              setShowNewRequest((prev) => !prev);
+              setReqError(null);
+            }}
+            className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
+          >
+            {showNewRequest ? "Cancel" : "+ Log Request"}
+          </button>
         </div>
+
+        {showNewRequest && (
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setCreatingReq(true);
+              setReqError(null);
+              try {
+                const res = await fetch("/api/requests", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    unitId: detail.unit.id,
+                    description: reqDescription,
+                    priority: reqPriority,
+                  }),
+                });
+                const payload = await res.json().catch(() => null);
+                if (!res.ok) {
+                  setReqError(payload?.error ?? "Failed to create request.");
+                  return;
+                }
+                setReqDescription("");
+                setReqPriority("medium");
+                setShowNewRequest(false);
+                await refreshDetail();
+              } catch {
+                setReqError("Network error while creating request.");
+              } finally {
+                setCreatingReq(false);
+              }
+            }}
+            className="border-b border-slate-200 bg-slate-50 px-5 py-4"
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium uppercase text-slate-600">
+                  Issue Description
+                </label>
+                <input
+                  required
+                  value={reqDescription}
+                  onChange={(e) => setReqDescription(e.target.value)}
+                  placeholder="Describe the maintenance issue..."
+                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium uppercase text-slate-600">
+                  Priority
+                </label>
+                <select
+                  value={reqPriority}
+                  onChange={(e) =>
+                    setReqPriority(
+                      e.target.value as "low" | "medium" | "high" | "urgent"
+                    )
+                  }
+                  className="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+            </div>
+            {reqError && (
+              <p className="mt-2 rounded bg-red-50 px-3 py-1.5 text-sm text-red-700">
+                {reqError}
+              </p>
+            )}
+            <div className="mt-3 flex justify-end">
+              <button
+                type="submit"
+                disabled={creatingReq}
+                className="rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
+              >
+                {creatingReq ? "Creating..." : "Create Request"}
+              </button>
+            </div>
+          </form>
+        )}
+
         <div className="divide-y divide-slate-200">
           {detail.maintenanceRequests.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-slate-500">
@@ -485,12 +587,13 @@ export function UnitDetailClient({
             </p>
           ) : (
             detail.maintenanceRequests.map((req) => (
-              <div
+              <Link
                 key={req.id}
-                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5"
+                href={`/requests/${req.id}`}
+                className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition hover:bg-slate-50"
               >
                 <div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-indigo-700 hover:underline">
                     {req.description}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">
@@ -510,7 +613,7 @@ export function UnitDetailClient({
                     {req.status}
                   </span>
                 </div>
-              </div>
+              </Link>
             ))
           )}
         </div>
